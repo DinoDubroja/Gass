@@ -93,6 +93,17 @@ The piston demo creates:
 - `outputs/demo_piston/piston_compression.mp4` (if `ffmpeg` is available)
 - `outputs/demo_piston/piston_timeseries.csv`
 
+## Collaboration procedure
+
+Repository standard from now on:
+
+- Commit after every non-minor step (feature slice, API extension, physics change, or meaningful doc/test update).
+- Do not split work into tiny noise commits; prefer readable, cohesive commits.
+- After each commit, report to collaborator:
+  - commit hash
+  - commit title/message
+  - short summary of what was included
+
 ## How the physics model works
 
 Particles are modeled as hard disks in 2D.
