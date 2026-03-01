@@ -1,4 +1,4 @@
-"""Experiment orchestration API for Phase 2."""
+"""Experiment orchestration API for box simulation experiments."""
 
 from __future__ import annotations
 
@@ -28,6 +28,9 @@ class ExperimentConfig:
     - boltzmann_constant: `k_B` used in `T = m*<v^2>/(d*k_B)`.
     - dimensions: Effective dimensions used in temperature equation (2 by default).
     - annotate_temperature_on_exports: Draw temperature label on exported visuals.
+    - ambient_temperature: Ambient boundary temperature used for thermal wall coupling.
+    - wall_thermalization: Boundary coupling strength in [0, 1] (0 = elastic).
+    - thermal_boltzmann_constant: `k_B` used by thermal boundary sampling.
     - temperature_position: `"above_box"` or `"inside_box"`.
     - temperature_top_margin_ratio: Extra top space ratio used for `"above_box"` text.
     - show_axes_on_exports: Show/hide axis lines, ticks, labels.
@@ -47,6 +50,9 @@ class ExperimentConfig:
     boltzmann_constant: float = 1.0  # k_B used in the temperature formula.
     dimensions: int = 2  # Dimensionality used in temperature formula.
     annotate_temperature_on_exports: bool = True  # Show temperature text in outputs.
+    ambient_temperature: float = 1.0  # Constant ambient boundary temperature.
+    wall_thermalization: float = 0.0  # Wall energy-exchange strength [0,1].
+    thermal_boltzmann_constant: float = 1.0  # k_B used by thermal wall model.
     temperature_position: str = "above_box"  # "above_box" or "inside_box".
     temperature_top_margin_ratio: float = 0.18  # Extra top space for above-box text.
     show_axes_on_exports: bool = True  # Show/hide axis ticks, labels, and frame.
@@ -121,6 +127,9 @@ def run_experiment(
         dt=config.dt,
         initial_speed=config.initial_speed,
         seed=config.seed,
+        ambient_temperature=config.ambient_temperature,
+        wall_thermalization=config.wall_thermalization,
+        thermal_boltzmann_constant=config.thermal_boltzmann_constant,
     )
     trace = simulation.run_trace(
         n_steps=config.n_steps,

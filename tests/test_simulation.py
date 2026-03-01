@@ -85,3 +85,43 @@ def test_run_trace_records_temperatures_for_each_saved_frame() -> None:
     assert trace.frame_times.shape == (5,)
     # Single particle with elastic wall reflections keeps speed magnitude constant.
     assert np.allclose(trace.frame_temperatures, trace.frame_temperatures[0], atol=1e-12)
+
+
+def test_thermal_walls_cool_toward_lower_ambient_temperature() -> None:
+    sim = create_random_simulation(
+        n_particles=60,
+        width=4.0,
+        height=4.0,
+        radius=0.08,
+        dt=0.01,
+        initial_speed=2.4,
+        seed=5,
+        ambient_temperature=0.6,
+        wall_thermalization=0.9,
+        thermal_boltzmann_constant=1.0,
+    )
+    trace = sim.run_trace(n_steps=500, record_every=20)
+
+    early_mean = float(np.mean(trace.frame_temperatures[:5]))
+    late_mean = float(np.mean(trace.frame_temperatures[-5:]))
+    assert late_mean < early_mean
+
+
+def test_thermal_walls_heat_toward_higher_ambient_temperature() -> None:
+    sim = create_random_simulation(
+        n_particles=60,
+        width=4.0,
+        height=4.0,
+        radius=0.08,
+        dt=0.01,
+        initial_speed=0.7,
+        seed=12,
+        ambient_temperature=2.5,
+        wall_thermalization=0.9,
+        thermal_boltzmann_constant=1.0,
+    )
+    trace = sim.run_trace(n_steps=500, record_every=20)
+
+    early_mean = float(np.mean(trace.frame_temperatures[:5]))
+    late_mean = float(np.mean(trace.frame_temperatures[-5:]))
+    assert late_mean > early_mean

@@ -29,6 +29,9 @@ class PistonExperimentConfig:
     - dimensions: Dimensions used in temperature formula.
     - piston_speed: Inward piston speed (positive scalar).
     - target_width_ratio: Compression stop ratio in `(0, 1)` relative to initial width.
+    - ambient_temperature: Ambient boundary temperature for thermal coupling.
+    - wall_thermalization: Wall energy-exchange strength in [0, 1].
+    - thermal_boltzmann_constant: `k_B` used by thermal boundary model.
     - annotate_temperature_on_exports: Show/hide temperature text.
     - annotate_width_ratio_on_exports: Show/hide width ratio text (`W/W0`).
     - show_axes_on_exports: Show/hide axes.
@@ -52,6 +55,9 @@ class PistonExperimentConfig:
     dimensions: int = 2
     piston_speed: float = 0.7
     target_width_ratio: float = 0.6
+    ambient_temperature: float = 1.0
+    wall_thermalization: float = 0.0
+    thermal_boltzmann_constant: float = 1.0
     annotate_temperature_on_exports: bool = True
     annotate_width_ratio_on_exports: bool = True
     show_axes_on_exports: bool = True
@@ -126,6 +132,9 @@ def run_piston_experiment(
         piston_speed=config.piston_speed,
         target_width_ratio=config.target_width_ratio,
         seed=config.seed,
+        ambient_temperature=config.ambient_temperature,
+        wall_thermalization=config.wall_thermalization,
+        thermal_boltzmann_constant=config.thermal_boltzmann_constant,
     )
     trace = simulation.run_trace(
         n_steps=config.n_steps,

@@ -7,7 +7,11 @@ from typing import Optional
 
 import numpy as np
 
-from .simulation import temperature_from_velocities
+from .simulation import (
+    _validate_thermal_parameters,
+    temperature_from_velocities,
+    thermal_wall_reflection,
+)
 
 
 @dataclass(frozen=True)
@@ -35,8 +39,13 @@ class PistonSimulation:
     piston_speed: float
     target_width_ratio: float
     mass: float = 1.0
+    ambient_temperature: float = 1.0
+    wall_thermalization: float = 0.0
+    thermal_boltzmann_constant: float = 1.0
+    rng_seed: Optional[int] = None
     piston_x: float = field(init=False)
     target_piston_x: float = field(init=False)
+    _rng: np.random.Generator = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
         self.positions = np.asarray(self.positions, dtype=float)
@@ -50,6 +59,8 @@ class PistonSimulation:
             raise ValueError("radius must be positive")
         if self.dt <= 0:
             raise ValueError("dt must be positive")
+        if self.mass <= 0:
+            raise ValueError("mass must be positive")
         if self.initial_width <= 2 * self.radius or self.height <= 2 * self.radius:
             raise ValueError("box is too small for the given radius")
         if self.piston_speed <= 0:
@@ -63,6 +74,12 @@ class PistonSimulation:
             raise ValueError(
                 "target compressed width is too small for the particle radius"
             )
+        _validate_thermal_parameters(
+            ambient_temperature=self.ambient_temperature,
+            wall_thermalization=self.wall_thermalization,
+            thermal_boltzmann_constant=self.thermal_boltzmann_constant,
+        )
+        self._rng = np.random.default_rng(self.rng_seed)
 
     @property
     def n_particles(self) -> int:
@@ -159,23 +176,65 @@ class PistonSimulation:
 
         left_hits = self.positions[:, 0] < r
         self.positions[left_hits, 0] = r
-        self.velocities[left_hits, 0] = np.abs(self.velocities[left_hits, 0])
+        thermal_wall_reflection(
+            velocities=self.velocities,
+            hit_mask=left_hits,
+            axis=0,
+            inward_sign=1.0,
+            wall_velocity_component=0.0,
+            wall_thermalization=self.wall_thermalization,
+            ambient_temperature=self.ambient_temperature,
+            mass=self.mass,
+            thermal_boltzmann_constant=self.thermal_boltzmann_constant,
+            rng=self._rng,
+        )
 
         right_limit = self.piston_x - r
         right_hits = self.positions[:, 0] > right_limit
         self.positions[right_hits, 0] = right_limit
-        self.velocities[right_hits, 0] = (
-            2.0 * right_wall_velocity - self.velocities[right_hits, 0]
+        thermal_wall_reflection(
+            velocities=self.velocities,
+            hit_mask=right_hits,
+            axis=0,
+            inward_sign=-1.0,
+            wall_velocity_component=right_wall_velocity,
+            wall_thermalization=self.wall_thermalization,
+            ambient_temperature=self.ambient_temperature,
+            mass=self.mass,
+            thermal_boltzmann_constant=self.thermal_boltzmann_constant,
+            rng=self._rng,
         )
 
         bottom_hits = self.positions[:, 1] < r
         self.positions[bottom_hits, 1] = r
-        self.velocities[bottom_hits, 1] = np.abs(self.velocities[bottom_hits, 1])
+        thermal_wall_reflection(
+            velocities=self.velocities,
+            hit_mask=bottom_hits,
+            axis=1,
+            inward_sign=1.0,
+            wall_velocity_component=0.0,
+            wall_thermalization=self.wall_thermalization,
+            ambient_temperature=self.ambient_temperature,
+            mass=self.mass,
+            thermal_boltzmann_constant=self.thermal_boltzmann_constant,
+            rng=self._rng,
+        )
 
         top_limit = self.height - r
         top_hits = self.positions[:, 1] > top_limit
         self.positions[top_hits, 1] = top_limit
-        self.velocities[top_hits, 1] = -np.abs(self.velocities[top_hits, 1])
+        thermal_wall_reflection(
+            velocities=self.velocities,
+            hit_mask=top_hits,
+            axis=1,
+            inward_sign=-1.0,
+            wall_velocity_component=0.0,
+            wall_thermalization=self.wall_thermalization,
+            ambient_temperature=self.ambient_temperature,
+            mass=self.mass,
+            thermal_boltzmann_constant=self.thermal_boltzmann_constant,
+            rng=self._rng,
+        )
 
     def _resolve_particle_collisions(self) -> None:
         min_dist = 2.0 * self.radius
@@ -273,6 +332,9 @@ def create_random_piston_simulation(
     piston_speed: float,
     target_width_ratio: float,
     seed: Optional[int] = None,
+    ambient_temperature: float = 1.0,
+    wall_thermalization: float = 0.0,
+    thermal_boltzmann_constant: float = 1.0,
 ) -> PistonSimulation:
     """Create piston simulation with random non-overlapping initial state."""
     rng = np.random.default_rng(seed)
@@ -297,4 +359,8 @@ def create_random_piston_simulation(
         velocities=velocities,
         piston_speed=piston_speed,
         target_width_ratio=target_width_ratio,
+        ambient_temperature=ambient_temperature,
+        wall_thermalization=wall_thermalization,
+        thermal_boltzmann_constant=thermal_boltzmann_constant,
+        rng_seed=seed,
     )

@@ -79,3 +79,18 @@ def test_random_piston_simulation_trace_shapes() -> None:
     assert trace.frame_piston_x.shape == (11,)
     assert trace.frame_width.shape == (11,)
     assert trace.frame_width_ratio.shape == (11,)
+
+
+def test_invalid_wall_thermalization_raises() -> None:
+    with pytest.raises(ValueError):
+        PistonSimulation(
+            initial_width=4.0,
+            height=3.0,
+            radius=0.1,
+            dt=0.01,
+            positions=np.array([[1.0, 1.0]], dtype=float),
+            velocities=np.array([[0.0, 0.0]], dtype=float),
+            piston_speed=0.5,
+            target_width_ratio=0.8,
+            wall_thermalization=1.5,
+        )

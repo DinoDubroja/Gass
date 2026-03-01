@@ -37,6 +37,7 @@ Gass/
     simulation.py
   examples/
     run_box_demo.py
+    run_cooling_cycle_demo.py
     run_piston_experiment_demo.py
     run_temperature_overlay_demo.py
   tests/
@@ -75,6 +76,12 @@ python examples/run_temperature_overlay_demo.py
 python examples/run_piston_experiment_demo.py
 ```
 
+5. Run the cooling-cycle demo (boundary heat transfer):
+
+```bash
+python examples/run_cooling_cycle_demo.py
+```
+
 Outputs will be created in `outputs/demo_box/`:
 
 - PNG frame sequence (`frames/`)
@@ -92,6 +99,12 @@ The piston demo creates:
 - `outputs/demo_piston/piston_compression.gif`
 - `outputs/demo_piston/piston_compression.mp4` (if `ffmpeg` is available)
 - `outputs/demo_piston/piston_timeseries.csv`
+
+The cooling demo creates:
+
+- `outputs/demo_cooling_cycle/box_simulation.gif`
+- `outputs/demo_cooling_cycle/box_simulation.mp4` (if `ffmpeg` is available)
+- `outputs/demo_cooling_cycle/temperature_timeseries.csv`
 
 ## Collaboration procedure
 
@@ -131,6 +144,19 @@ Physical interpretation:
 - Faster particles -> higher global temperature.
 - In this closed, elastic box (no energy added/removed), global temperature should stay approximately constant over time.
 - In later compression experiments, boundary work will inject energy and raise temperature.
+
+## Boundary heat transfer model
+
+Cooling/heating through walls is modeled as thermal coupling to ambient:
+
+- Outside the boundary is treated as a reservoir at constant `ambient_temperature`.
+- On wall collisions, velocity is first elastically reflected.
+- Then thermal mixing is applied with `wall_thermalization` in `[0, 1]`:
+  - `0.0`: purely elastic wall (no heat transfer)
+  - `1.0`: fully thermalized wall collision
+  - between `0` and `1`: partial coupling
+
+This lets the gas cool down (if ambient is lower) or warm up (if ambient is higher).
 
 ## Piston compression model
 
@@ -172,6 +198,9 @@ You can now control visualization independently from physics:
 - `boltzmann_constant`: `k_B` used in temperature calculation.
 - `dimensions`: dimension count used in temperature formula (default 2).
 - `annotate_temperature_on_exports`: show/hide temperature label in visuals.
+- `ambient_temperature`: boundary ambient temperature for heat transfer.
+- `wall_thermalization`: wall coupling strength in `[0, 1]`.
+- `thermal_boltzmann_constant`: `k_B` used in thermal wall sampling.
 - `temperature_position`: `"above_box"` or `"inside_box"`.
 - `temperature_top_margin_ratio`: amount of vertical margin for above-box text.
 - `show_axes_on_exports`: show/hide axes, ticks, labels.
@@ -193,6 +222,9 @@ You can now control visualization independently from physics:
 - `dimensions`: dimension count in temperature formula (default 2).
 - `piston_speed`: inward piston speed (positive scalar).
 - `target_width_ratio`: stop ratio `W/W0` in `(0, 1)`.
+- `ambient_temperature`: boundary ambient temperature for heat transfer.
+- `wall_thermalization`: wall coupling strength in `[0, 1]`.
+- `thermal_boltzmann_constant`: `k_B` used in thermal wall sampling.
 - `annotate_temperature_on_exports`: show/hide temperature label.
 - `annotate_width_ratio_on_exports`: show/hide width ratio label (`W/W0`).
 - `show_axes_on_exports`: show/hide axes, ticks, labels.
